@@ -64,7 +64,7 @@ class BinanceStreamProvider(MarketStreamProvider):
                         return
                     try:
                         resp = await client.get(
-                            f"{base_url}/api/v3/klines",
+                            f"{base_url}/fapi/v1/klines",
                             params={"symbol": symbol, "interval": tf.value, "limit": 100},
                         )
                         resp.raise_for_status()

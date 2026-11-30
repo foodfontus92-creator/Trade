@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     )
 
     # Binance
-    binance_ws_url: str = Field(default="wss://stream.binance.com:9443")
-    binance_rest_url: str = Field(default="https://api.binance.com")
+    binance_ws_url: str = Field(default="wss://fstream.binance.com")
+    binance_rest_url: str = Field(default="https://fapi.binance.com")
     binance_api_key: SecretStr = Field(default=SecretStr(""))
     binance_api_secret: SecretStr = Field(default=SecretStr(""))
     binance_symbols: str = Field(default="BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT")
@@ -45,8 +45,8 @@ class Settings(BaseSettings):
 
     # Strategy parameters
     confidence_threshold: int = Field(default=75, ge=50, le=95)
-    binance_sl_atr_mult: float = Field(default=1.5, gt=0.1, le=10.0)
-    binance_tp_atr_mult: float = Field(default=2.5, gt=0.2, le=20.0)
+    binance_sl_atr_mult: float = Field(default=1.6, gt=0.1, le=10.0)
+    binance_tp_atr_mult: float = Field(default=2.8, gt=0.2, le=20.0)
 
     @field_validator("iq_account_type", mode="before")
     @classmethod

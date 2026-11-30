@@ -3,7 +3,7 @@ import type { HudClientCommand, HudUpdateMessage } from "../types/market";
 export type ConnectionStatus = "CONNECTED" | "CONNECTING" | "DISCONNECTED";
 
 const DEFAULT_WS_URL =
-  (import.meta.env.VITE_HUD_WS_URL as string | undefined) || "ws://localhost:8000/ws/hud";
+  (import.meta.env.VITE_HUD_WS_URL as string | undefined) || "ws://127.0.0.1:8000/ws/hud";
 
 export class HudWebSocketClient {
   private ws: WebSocket | null = null;

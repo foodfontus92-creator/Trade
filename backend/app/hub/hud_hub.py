@@ -32,7 +32,7 @@ from app.workers.audit_worker import AuditWorker
 logger = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(eq=False)
 class HudSession:
     websocket: WebSocket
     broker_filter: BrokerFilter

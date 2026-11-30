@@ -5,10 +5,10 @@ httpx==0.28.1
 asyncpg==0.30.0
 pydantic==2.10.4
 pydantic-settings==2.7.1
-numpy==1.26.4
-pandas==2.2.3
-pandas-ta==0.3.14b0
-websocket-client==1.8.0
+numpy
+pandas
+pandas-ta
+websocket-client
 requests==2.32.3
 python-dotenv==1.0.1
 iqoptionapi @ git+https://github.com/Lu-Yi-Hsun/iqoptionapi.git

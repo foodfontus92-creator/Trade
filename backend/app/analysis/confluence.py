@@ -45,7 +45,7 @@ def _score_direction(
         score += 15
         spread = abs(ind.ema9 - ind.ema21)
         macro_aligned = (ind.ema21 > ind.ema50) if is_buy else (ind.ema21 < ind.ema50)
-        if macro_aligned and spread >= ind.atr14 * 0.04:
+        if macro_aligned and spread >= ind.atr14 * 0.05:
             score += 10
             reasons.append("Alineación EMA 9/21/50")
         elif macro_aligned:
@@ -72,16 +72,16 @@ def _score_direction(
         if ind.rsi14 <= 34.0 and rsi_slope >= 0.0:
             rsi_pts = 20
             reasons.append(f"Rechazo RSI Sobreventa ({ind.rsi14:.1f})")
-        elif 48.0 <= ind.rsi14 <= 68.0:
-            rsi_pts = 15 + (5 if rsi_slope > 0.2 else 0)
+        elif 48.0 <= ind.rsi14 <= 66.0:
+            rsi_pts = 15 + (5 if rsi_slope > 0.25 else 0)
         elif 34.0 < ind.rsi14 < 48.0 and rsi_slope > 0.8:
             rsi_pts = 12
     else:
         if ind.rsi14 >= 66.0 and rsi_slope <= 0.0:
             rsi_pts = 20
             reasons.append(f"Rechazo RSI Sobrecompra ({ind.rsi14:.1f})")
-        elif 32.0 <= ind.rsi14 <= 52.0:
-            rsi_pts = 15 + (5 if rsi_slope < -0.2 else 0)
+        elif 34.0 <= ind.rsi14 <= 52.0:
+            rsi_pts = 15 + (5 if rsi_slope < -0.25 else 0)
         elif 52.0 < ind.rsi14 < 66.0 and rsi_slope < -0.8:
             rsi_pts = 12
     score += min(rsi_pts, 20)
@@ -97,7 +97,7 @@ def _score_direction(
         body = abs(close_p - open_p)
         if total_range > 0:
             directional_bar = (close_p > open_p) if is_buy else (close_p < open_p)
-            if directional_bar and (body / total_range) >= 0.60:
+            if directional_bar and (body / total_range) >= 0.62:
                 score += 8
                 reasons.append("Vela de Impulso Alcista" if is_buy else "Vela de Impulso Bajista")
 
@@ -107,10 +107,12 @@ def _score_direction(
         score += 10
         if not any(vol_label in r for r in reasons):
             reasons.append(f"{vol_label} {ind.rvol:.2f}x")
-    elif ind.rvol >= 1.2:
+    elif ind.rvol >= 1.25:
         score += 6
     elif ind.rvol >= 1.0:
         score += 3
+    elif broker == Broker.BINANCE and ind.rvol < 0.80:
+        score = max(0, score - 10)
 
     return min(score, 100), reasons
 
@@ -118,11 +120,11 @@ def _score_direction(
 def evaluate_confluence(
     candles: Sequence[Candle],
     broker: Broker,
-    confidence_threshold: int = 75,
+    confidence_threshold: int = 80,
 ) -> ConfluenceResult | None:
     """
     Compute deterministic indicators, patterns, and 0-100 confluence score.
-    Only marks a signal as actionable when confidence_score >= confidence_threshold (75).
+    Only marks a signal as actionable when confidence_score >= confidence_threshold (80).
     """
     computed = compute_indicators(candles)
     if computed is None:
@@ -147,7 +149,7 @@ def evaluate_confluence(
         direction = Direction.NEUTRAL
         reasons = []
 
-    if best_score >= 80:
+    if best_score >= 85:
         quality = SignalQuality.HIGH
     elif best_score >= confidence_threshold:
         quality = SignalQuality.MEDIUM
@@ -175,18 +177,29 @@ def compute_binance_levels(
     direction: Direction,
     entry_price: float,
     atr14: float,
-    sl_mult: float = 1.5,
-    tp_mult: float = 2.5,
+    sl_mult: float = 1.6,
+    tp_mult: float = 2.8,
 ) -> tuple[float | None, float | None]:
-    """Compute real volatility-adjusted Stop Loss (Entry ± 1.5*ATR) and Take Profit (Entry ± 2.5*ATR)."""
+    """
+    Compute volatility-adjusted SL and TP for Binance Futures.
+    Enforces a minimum distance floor so Taker fees (~0.10% round-trip) are always covered.
+    """
     if direction not in (Direction.BUY, Direction.SELL) or entry_price <= 0 or atr14 <= 0:
         return None, None
 
     decimals = 2 if entry_price >= 100 else (4 if entry_price >= 1 else 6)
+
+    min_sl_dist = entry_price * 0.0012
+    min_tp_dist = entry_price * 0.0022
+
+    sl_dist = max(sl_mult * atr14, min_sl_dist)
+    tp_dist = max(tp_mult * atr14, min_tp_dist)
+
     if direction == Direction.BUY:
-        sl = max(entry_price - sl_mult * atr14, entry_price * 0.0001)
-        tp = entry_price + tp_mult * atr14
+        sl = max(entry_price - sl_dist, entry_price * 0.0001)
+        tp = entry_price + tp_dist
     else:
-        sl = entry_price + sl_mult * atr14
-        tp = max(entry_price - tp_mult * atr14, entry_price * 0.0001)
+        sl = entry_price + sl_dist
+        tp = max(entry_price - tp_dist, entry_price * 0.0001)
+
     return round(sl, decimals), round(tp, decimals)
