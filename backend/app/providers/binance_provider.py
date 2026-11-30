@@ -57,14 +57,14 @@ class BinanceStreamProvider(MarketStreamProvider):
             headers["X-MBX-APIKEY"] = api_key
 
         base_url = self._settings.binance_rest_url.rstrip("/")
-        async with httpx.AsyncClient(timeout=12.0, headers=headers) as client:
+        async with httpx.AsyncClient(timeout=12.0) as client:
             for symbol in self.symbols:
                 for tf in (Timeframe.M1, Timeframe.M5):
                     if self._stop_event.is_set():
                         return
                     try:
                         resp = await client.get(
-                            f"{base_url}/fapi/v1/klines",
+                            "https://fapi.binance.com/fapi/v1/klines",
                             params={"symbol": symbol, "interval": tf.value, "limit": 100},
                         )
                         resp.raise_for_status()
