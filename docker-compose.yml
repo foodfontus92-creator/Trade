@@ -1,0 +1,57 @@
+services:
+  market-db:
+    image: postgres:16-alpine
+    container_name: market-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trading_hud}
+      POSTGRES_USER: ${POSTGRES_USER:-hud_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hud_local_dev_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - market_db_data:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hud_admin} -d ${POSTGRES_DB:-trading_hud}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - market-net
+
+  market-engine:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: market-engine
+    restart: unless-stopped
+    depends_on:
+      market-db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hud_admin}:${POSTGRES_PASSWORD:-hud_local_dev_password}@market-db:5432/${POSTGRES_DB:-trading_hud}
+      ENGINE_HOST: 0.0.0.0
+      ENGINE_PORT: 8000
+    ports:
+      - "127.0.0.1:${ENGINE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - market-net
+
+volumes:
+  market_db_data:
+    driver: local
+
+networks:
+  market-net:
+    driver: bridge

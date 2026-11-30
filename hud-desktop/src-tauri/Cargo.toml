@@ -1,0 +1,18 @@
+[package]
+name = "trading-hud-desktop"
+version = "1.0.0"
+description = "Floating Intraday Technical Analysis HUD"
+authors = ["Trading HUD Team"]
+edition = "2021"
+
+[lib]
+name = "trading_hud_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

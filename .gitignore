@@ -1,0 +1,38 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Frontend / Tauri
+node_modules/
+dist/
+build/
+hud-desktop/src-tauri/target/
+*.tsbuildinfo
+
+# Database volumes & dumps
+pgdata/
+postgres_data/
+market_db_data/
+data/postgres/
+volumes/
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
